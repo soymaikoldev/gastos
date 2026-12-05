@@ -2,3 +2,12 @@ gastos.json
 *.local
 .vercel
 .DS_Store
+
+# kit-proyectos
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+.claude/settings.local.json
+privado/

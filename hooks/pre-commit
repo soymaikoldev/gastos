@@ -1,0 +1,24 @@
+#!/bin/sh
+# Bloquea commits con secretos. Usa gitleaks si está instalado; si no, un chequeo básico.
+if command -v gitleaks >/dev/null 2>&1; then
+  gitleaks git --staged --redact --no-banner || {
+    echo "✋ gitleaks encontró posibles secretos. Muévelos a .env y vuelve a intentar."; exit 1; }
+  exit 0
+fi
+
+archivos=$(git diff --cached --name-only --diff-filter=ACM)
+for f in $archivos; do
+  case "$f" in
+    .env|*.env|.env.*) [ "$f" = ".env.example" ] || { echo "✋ No subas $f (va en .gitignore)."; exit 1; } ;;
+    *.pem|*.key|id_rsa*|*.pfx|*.p12) echo "✋ $f parece una llave privada."; exit 1 ;;
+  esac
+done
+
+patron='(AKIA[0-9A-Z]{16}|sk-[A-Za-z0-9_-]{20,}|sk-ant-[A-Za-z0-9_-]{20,}|ghp_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{30,}|xox[bpas]-[A-Za-z0-9-]{10,}|AIza[0-9A-Za-z_-]{35}|-----BEGIN [A-Z ]*PRIVATE KEY-----|(password|passwd|contraseña|secret|api_?key|token)[[:space:]]*[:=][[:space:]]*["'"'"'][^"'"'"']{6,})'
+if git diff --cached -U0 | grep '^+' | grep -v '^+++' | grep -Eiq "$patron"; then
+  echo "✋ Posible secreto en el commit:"
+  git diff --cached -U0 | grep '^+' | grep -v '^+++' | grep -Ei "$patron" | cut -c1-80 | sed 's/\(.\{12\}\).*/\1… (oculto)/'
+  echo "Muévelo a .env. Si es un falso positivo: git commit --no-verify (solo si estás seguro)."
+  exit 1
+fi
+exit 0
