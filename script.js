@@ -50,6 +50,7 @@ let catSel = ls.get("gastos.lastCat") || null;
 let lastDel = null;
 let qManage = false;   // modo gestionar rápidos
 let histMonth = null;  // mes abierto en el historial
+let catOrder = null;   // orden de la franja de categorías: se fija al abrir la app (OC-001)
 let amtStr = "0";      // monto que se arma con el teclado propio
 
 /* ---------- teclado / monto ---------- */
@@ -174,11 +175,11 @@ async function load() {
     const r = await pull();
     if (!r) { try { data = JSON.parse(ls.get("gastos.cache")); } catch {} if (!data) { showGate("Aún no hay datos. Pídele a Claude que los cree."); return; } }
     else { data = r; ls.set("gastos.cache", JSON.stringify(data)); setBase(idsOf(data)); }
-    normalize(); render(); autoRate();
+    normalize(); ordenarCats(); render(); autoRate();
   } catch (e) {
     if (e.message === "auth") return;
     try { data = JSON.parse(ls.get("gastos.cache")); } catch {}
-    if (data) { normalize(); render(); syncDot("err", "Sin conexión: última copia."); }
+    if (data) { normalize(); ordenarCats(); render(); syncDot("err", "Sin conexión: última copia."); }
     else showGate("Sin conexión. Intenta de nuevo.");
   }
 }
@@ -192,6 +193,18 @@ function normalize() {
 }
 
 /* ---------- helpers de cálculo ---------- */
+// categorías ordenadas por uso de los últimos 30 días; empates en el orden de siempre.
+// Se calcula una sola vez al abrir para que los botones no se muevan bajo el dedo.
+function ordenarCats() {
+  const desde = ymd(new Date(Date.now() - 29 * 864e5)), n = {};
+  data.expenses.forEach(e => { if (e.d >= desde && e.d <= TODAY) n[e.cat] = (n[e.cat] || 0) + 1; });
+  const ids = data.cats.map(c => c.id);
+  catOrder = [...ids].sort((a, b) => (n[b] || 0) - (n[a] || 0) || ids.indexOf(a) - ids.indexOf(b));
+}
+function catsVisibles() {
+  const pos = c => { const i = (catOrder || []).indexOf(c.id); return i < 0 ? 1e6 + data.cats.indexOf(c) : i; };
+  return [...data.cats].sort((a, b) => pos(a) - pos(b));
+}
 // usa la tasa guardada al momento del gasto (e.r) para que el histórico no se distorsione al mover la tasa
 const usd = e => e.cur === "USD" ? e.amt : e.amt / (e.r || data.rate || 1);
 const catOf = id => data.cats.find(c => c.id === id) || { id, label: id, emoji: "•" };
@@ -270,7 +283,7 @@ function render() {
     <button class="q-edit" id="q-edit" type="button">${qManage ? "listo" : "editar"}</button>
   </div>` : "";
 
-  const catChips = data.cats.map(c => `<span class="cat ${catSel === c.id ? "on" : ""}" data-cat="${esc(c.id)}">${catIco(c.id)} ${esc(c.label)}</span>`).join("");
+  const catChips = catsVisibles().map(c => `<span class="cat ${catSel === c.id ? "on" : ""}" data-cat="${esc(c.id)}">${catIco(c.id)} ${esc(c.label)}</span>`).join("");
   const keysHtml = ["7", "8", "9", "4", "5", "6", "1", "2", "3", ".", "0", "⌫"].map(k => `<button class="key${k === "⌫" ? " back" : ""}" data-k="${k}" type="button">${k === "⌫" ? ic("delete") : k}</button>`).join("");
 
   const breakHtml = rows.length ? rows.map(r => {

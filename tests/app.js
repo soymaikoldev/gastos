@@ -36,8 +36,10 @@ function githubFalso(inicial) {
 
 function abrirApp(gh, { hoy } = {}) {
   const store = new Map([["hub.token", "token-de-prueba"]]);
+  const pantalla = new Map();
   const document = {
-    querySelector: s => (s === "dialog[open]" ? null : elemento()),
+    // cada selector devuelve siempre el mismo elemento, para poder leer lo que la app dibujó
+    querySelector: s => (s === "dialog[open]" ? null : pantalla.get(s) || pantalla.set(s, elemento()).get(s)),
     querySelectorAll: () => [],
     documentElement: elemento(),
     activeElement: null
