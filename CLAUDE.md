@@ -16,7 +16,7 @@ Lo hace una sola persona (Maikol) con Claude Code. No escribe código a mano, as
 
 ## Flujo (comandos)
 `/descubrimiento` → `/plan` → `/construir` → `/entrega`
-Cuando haga falta: `/cambio`, `/depurar` y `/forense` (sistemas heredados sin documentación).
+Cuando haga falta: `/cambio`, `/depurar`, `/revisar-ui` (capturas en claro y oscuro contra las reglas de estilo y de uso) y `/forense` (sistemas heredados sin documentación).
 
 Tamaño S: brief, alcance y plan en una página; sin diseño.
 Tamaño M: todos los documentos, cortos.
