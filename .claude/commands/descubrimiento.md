@@ -24,4 +24,4 @@ Objetivo: llenar `privado/docs/00-brief.md` y un borrador de `privado/docs/01-al
    L: más de 4 semanas o algo crítico).
 5. Escribe `privado/docs/00-brief.md` y el borrador de `privado/docs/01-alcance.md`. Cada requisito lleva
    escenario CUANDO/ENTONCES y la sección "Fuera de alcance" va llena.
-6. Actualiza `privado/docs/estado.md` (fase: propuesta) y termina diciendo que el siguiente paso es `/propuesta`.
+6. Actualiza `privado/docs/estado.md` (fase: alcance por aprobar) y termina diciendo que el siguiente paso es aprobar el alcance y luego `/plan`.

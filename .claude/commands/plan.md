@@ -2,7 +2,7 @@
 description: Partir el alcance aprobado en tareas pequeñas y comprobables
 ---
 
-Requisito: la propuesta está aprobada (revisa `privado/docs/estado.md`). Si no lo está, avisa antes de seguir.
+Requisito: el alcance está aprobado (revisa `privado/docs/estado.md`). Si no lo está, avisa antes de seguir.
 
 1. Lee `privado/docs/01-alcance.md`, `privado/docs/02-diseno.md` (si existe) y el código o sistema actual.
 2. Primero define las piezas: qué archivos, servicios o máquinas se crean o cambian, y qué hace cada uno.
