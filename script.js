@@ -398,7 +398,7 @@ function wire() {
   $("#save-quick").onclick = saveQuick;
 
   $("#resumen").onclick = copyResumen;
-  $("#ver-hist").onclick = () => openHist(MONTH);
+  $("#ver-hist").onclick = verHistorial;
 
   // presupuesto
   if ($("#budget")) $("#budget").addEventListener("change", e => { const v = parseInt(String(e.target.value).replace(/[^\d]/g, ""), 10); data.budget = v > 0 ? v : 0; save(); render(); });
@@ -481,6 +481,11 @@ function alertFallback(txt) {
 
 /* ---------- historial ---------- */
 function openHist(ym) { histMonth = ym; renderHist(); const d = $("#hist"); if (d && !d.open) d.showModal(); }
+// abre en el mes actual si tiene gastos; si no, en el último mes con gastos (nunca en uno futuro)
+function verHistorial() {
+  const meses = data.expenses.map(e => e.d.slice(0, 7)).filter(m => m <= MONTH).sort();
+  openHist(!meses.length || meses.includes(MONTH) ? MONTH : meses[meses.length - 1]);
+}
 function renderHist() {
   const ym = histMonth;
   $("#h-title").textContent = monName(ym);
