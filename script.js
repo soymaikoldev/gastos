@@ -36,6 +36,7 @@ const ICONS = {
   "banknote": '<rect width="20" height="12" x="2" y="6" rx="2"/><circle cx="12" cy="12" r="2"/><path d="M6 12h.01M18 12h.01"/>',
   "calendar": '<path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/>',
   "flame": '<path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/>',
+  "target": '<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/>',
   "tag": '<path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z"/><circle cx="7.5" cy="7.5" r=".5" fill="currentColor"/>'
 };
 const ic = (n, cls = "") => `<svg class="ico ${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[n] || ICONS.tag}</svg>`;
@@ -242,6 +243,41 @@ function avisoHtml() {
 function anotarParaAyer() { paraAyer = true; render(); }
 function cerrarAvisoAyer() { ls.set("gastos.avisoAyer", AYER); render(); }
 
+/* ---------- meta (OC-002 D) ---------- */
+// montos de la meta en $, escritos como en Venezuela: el punto separa miles y la coma decimales
+const numVE = v => { const n = parseFloat(String(v).replace(/[^\d.,]/g, "").replace(/\./g, "").replace(",", ".")); return n > 0 ? n : 0; };
+function metaHtml(rows) {
+  const m = data.goal;
+  if (!m || !(m.total > 0)) return `<div class="budget none"><div class="b-foot"><span>Ponle una meta (tu apartamento) y mira cuánto te cuesta cada gasto</span><button class="link-btn" id="meta-crear" type="button">Crear meta</button></div></div>`;
+  const pct = Math.min(100, Math.round(m.saved / m.total * 100));
+  let costo = "";
+  if (m.monthly > 0 && rows.length) {
+    const c = catOf(rows[0].id), dias = rows[0].t / (m.monthly / 30), n = Math.round(dias);
+    costo = `<div class="goal-cost">${esc(c.label)} de este mes = <b>${dias < 1 ? "menos de 1 día" : n + (n === 1 ? " día" : " días")}</b> de ahorro</div>`;
+  }
+  return `<section class="budget goal">
+      <div class="b-top"><span>${ic("target", "mut")} Tu meta: <b>${esc(m.name)}</b></span><button class="link-btn" id="meta-editar" type="button">Editar</button></div>
+      <div class="b-bar"><i style="width:${pct}%"></i></div>
+      <div class="b-foot"><span>${money(m.saved)} de ${money(m.total)}</span><span>${pct}%</span></div>
+      ${costo}
+    </section>`;
+}
+function abrirMeta() {
+  const m = data.goal || {};
+  const ve = n => (n > 0 ? n.toLocaleString("es-VE", { maximumFractionDigits: 2 }) : ""); // mismo formato que lee numVE
+  $("#m-name").value = m.name || "Apartamento"; $("#m-total").value = ve(m.total); $("#m-saved").value = ve(m.saved); $("#m-monthly").value = ve(m.monthly);
+  $("#m-msg").textContent = "";
+  const d = $("#meta"); if (d && !d.open) d.showModal();
+}
+function guardarMeta() {
+  const name = String($("#m-name").value).trim(), total = numVE($("#m-total").value);
+  if (!name || !total) { $("#m-msg").textContent = "Ponle nombre y cuánto es la meta"; return; }
+  data.goal = { name, total, saved: numVE($("#m-saved").value), monthly: numVE($("#m-monthly").value) };
+  const d = $("#meta"); if (d && d.open) d.close();
+  save(); render();
+  toast("Meta guardada");
+}
+
 /* ---------- render ---------- */
 function syncDot(kind, text) { const el = $("#syncnote"); if (el) el.innerHTML = `<span class="dot ${kind}"></span>${esc(text)}`; }
 function gateSync(t) { const el = $("#gate-sync"); if (el) el.textContent = t; }
@@ -365,6 +401,8 @@ function render() {
 
     ${budHtml}
 
+    ${metaHtml(rows)}
+
     <section class="block">
       <div class="block-h"><h2>En qué se va tu plata</h2>
         <button class="link-btn" id="resumen" type="button">Copiar resumen</button></div>
@@ -397,6 +435,22 @@ function render() {
     <div class="hist-sum" id="h-sum"></div>
     <div class="hist-body" id="h-body"></div>
     <button class="btn-ghost" id="h-close" type="button" style="margin-top:16px;width:100%">Cerrar</button>
+  </dialog>
+
+  <dialog id="meta" class="tok edit">
+    <form method="dialog" id="m-form">
+      <h2>Tu meta</h2>
+      <p class="t-msg" id="m-msg"></p>
+      <label class="f-lab" for="m-name">Para qué ahorras</label>
+      <input class="note-in" id="m-name" autocomplete="off">
+      <label class="f-lab" for="m-total">Cuánto es la meta ($)</label>
+      <input class="note-in" id="m-total" inputmode="decimal" placeholder="10.000">
+      <label class="f-lab" for="m-saved">Cuánto llevas ($)</label>
+      <input class="note-in" id="m-saved" inputmode="decimal" placeholder="0">
+      <label class="f-lab" for="m-monthly">Cuánto ahorras al mes ($)</label>
+      <input class="note-in" id="m-monthly" inputmode="decimal" placeholder="300">
+      <div class="tok-row"><button type="button" id="m-cancel" class="btn-ghost">Cancelar</button><button type="submit" class="btn-primary">Guardar</button></div>
+    </form>
   </dialog>
 
   <dialog id="edit" class="tok edit">
@@ -449,6 +503,9 @@ function wire() {
 
   $("#add").onclick = add;
   if ($("#para-ayer")) $("#para-ayer").onclick = anotarParaAyer;
+  ["#meta-crear", "#meta-editar"].forEach(s => { if ($(s)) $(s).onclick = abrirMeta; });
+  if ($("#m-form")) $("#m-form").onsubmit = ev => { if (ev && ev.preventDefault) ev.preventDefault(); guardarMeta(); };
+  if ($("#m-cancel")) $("#m-cancel").onclick = () => $("#meta").close();
   if ($("#aviso-x")) $("#aviso-x").onclick = cerrarAvisoAyer;
   if ($("#ayer-x")) $("#ayer-x").onclick = () => { paraAyer = false; render(); };
   document.querySelectorAll("[data-del]").forEach(b => b.onclick = ev => { ev.stopPropagation(); del(b.getAttribute("data-del")); });
