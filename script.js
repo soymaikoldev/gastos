@@ -34,6 +34,8 @@ const ICONS = {
   "sun": '<circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/>',
   "moon": '<path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"/>',
   "banknote": '<rect width="20" height="12" x="2" y="6" rx="2"/><circle cx="12" cy="12" r="2"/><path d="M6 12h.01M18 12h.01"/>',
+  "calendar": '<path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/>',
+  "flame": '<path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/>',
   "tag": '<path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z"/><circle cx="7.5" cy="7.5" r=".5" fill="currentColor"/>'
 };
 const ic = (n, cls = "") => `<svg class="ico ${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[n] || ICONS.tag}</svg>`;
@@ -52,6 +54,8 @@ let lastDel = null;
 let qManage = false;   // modo gestionar rápidos
 let histMonth = null;  // mes abierto en el historial
 let catOrder = null;   // orden de la franja de categorías: se fija al abrir la app (OC-001)
+let paraAyer = false;  // "Anotar para ayer": el siguiente gasto va con fecha de ayer (OC-002 C)
+const fechaCaptura = () => (paraAyer ? AYER : TODAY);
 let editId = null, editCat = null, editCur = "Bs"; // gasto abierto en "Editar" (OC-002 A)
 let amtStr = "0";      // monto que se arma con el teclado propio
 
@@ -96,6 +100,7 @@ const ymd = dt => dt.getFullYear() + "-" + String(dt.getMonth() + 1).padStart(2,
 const TODAY = ymd(new Date());
 const WEEK0 = ymd(new Date(Date.now() - 6 * 864e5));
 const MONTH = TODAY.slice(0, 7);
+const AYER = ymd(new Date(Date.now() - 864e5));
 const addMonth = (ym, n) => { const d = new Date(ym + "-01T00:00:00"); d.setMonth(d.getMonth() + n); return ymd(d).slice(0, 7); };
 const PREV_MONTH = addMonth(MONTH, -1);
 const monName = ym => { const s = new Date(ym + "-01T00:00:00").toLocaleDateString("es-VE", { month: "long", year: "numeric" }); return s.charAt(0).toUpperCase() + s.slice(1); };
@@ -221,6 +226,22 @@ function breakdown(ym) {
   return Object.entries(by).map(([id, v]) => ({ id, ...v })).sort((a, b) => b.t - a.t);
 }
 
+/* ---------- hábito (OC-002 C) ---------- */
+// días seguidos con al menos un gasto, contando desde hoy (o desde ayer si hoy todavía no hay nada)
+function racha() {
+  const dias = new Set(data.expenses.map(e => e.d));
+  let d = dias.has(TODAY) ? TODAY : AYER, n = 0;
+  while (dias.has(d)) { n++; d = ymd(new Date(new Date(d + "T12:00:00").getTime() - 864e5)); }
+  return n;
+}
+function avisoHtml() {
+  if (paraAyer) return `<div class="nudge on">${ic("calendar", "mut")}<span>Anotando para <b>ayer</b></span><button class="link-btn" id="ayer-x" type="button">volver a hoy</button></div>`;
+  const toca = data.expenses.length && !data.expenses.some(e => e.d === AYER) && ls.get("gastos.avisoAyer") !== AYER;
+  return toca ? `<div class="nudge">${ic("calendar", "mut")}<span>Ayer no anotaste nada. ¿Se te escapó algo?</span><button class="link-btn" id="para-ayer" type="button">Anotar para ayer</button><button class="nudge-x" id="aviso-x" type="button" aria-label="Cerrar aviso">${ic("x")}</button></div>` : "";
+}
+function anotarParaAyer() { paraAyer = true; render(); }
+function cerrarAvisoAyer() { ls.set("gastos.avisoAyer", AYER); render(); }
+
 /* ---------- render ---------- */
 function syncDot(kind, text) { const el = $("#syncnote"); if (el) el.innerHTML = `<span class="dot ${kind}"></span>${esc(text)}`; }
 function gateSync(t) { const el = $("#gate-sync"); if (el) el.textContent = t; }
@@ -314,7 +335,8 @@ function render() {
     </div>
 
     <section class="register">
-      <div class="reg-mini"><span>hoy <b>${money(hoy)}</b></span><span>esta semana <b>${money(sem)}</b></span></div>
+      ${avisoHtml()}
+      <div class="reg-mini"><span>hoy <b>${money(hoy)}</b></span><span>esta semana <b>${money(sem)}</b></span>${racha() >= 2 ? `<span class="streak">${ic("flame", "mut")}racha <b>${racha()} días</b></span>` : ""}</div>
       ${quickHtml}
       <div class="reg-head">
         <div class="cur-row">
@@ -426,6 +448,9 @@ function wire() {
   document.querySelectorAll("[data-k]").forEach(b => b.onclick = () => press(b.getAttribute("data-k")));
 
   $("#add").onclick = add;
+  if ($("#para-ayer")) $("#para-ayer").onclick = anotarParaAyer;
+  if ($("#aviso-x")) $("#aviso-x").onclick = cerrarAvisoAyer;
+  if ($("#ayer-x")) $("#ayer-x").onclick = () => { paraAyer = false; render(); };
   document.querySelectorAll("[data-del]").forEach(b => b.onclick = ev => { ev.stopPropagation(); del(b.getAttribute("data-del")); });
   wireEdit();
 
@@ -485,20 +510,22 @@ function add() {
   const hint = $("#hint");
   if (!amt || amt <= 0) { hint.textContent = "Marca un monto en el teclado"; hint.style.color = "var(--leak)"; return; }
   if (!catSel) { hint.textContent = "Elige una categoría"; hint.style.color = "var(--leak)"; return; }
-  const e = { id: uid(), d: TODAY, t: Date.now(), amt: Math.round(amt * 100) / 100, cur: curSel, cat: catSel, note };
+  const e = { id: uid(), d: fechaCaptura(), t: paraAyer ? undefined : Date.now(), amt: Math.round(amt * 100) / 100, cur: curSel, cat: catSel, note };
   if (curSel === "Bs") e.r = data.rate; // congela la tasa del momento
   data.expenses.unshift(e);
+  const fueAyer = paraAyer; paraAyer = false;
   resetAmt();
   save(); render();
-  toast("Gasto anotado");
+  toast(fueAyer ? "Anotado para ayer" : "Gasto anotado");
 }
 
 function quickAdd(id) {
   const q = data.quick.find(x => x.id === id); if (!q) return;
   if (!q.amt) return usarPlantilla(q);
-  const e = { id: uid(), d: TODAY, t: Date.now(), amt: q.amt, cur: q.cur, cat: q.cat, note: q.note || "" };
+  const e = { id: uid(), d: fechaCaptura(), t: paraAyer ? undefined : Date.now(), amt: q.amt, cur: q.cur, cat: q.cat, note: q.note || "" };
   if (q.cur === "Bs") e.r = data.rate;
   data.expenses.unshift(e);
+  paraAyer = false;
   save(); render();
   toast(`${esc(q.note || catOf(q.cat).label)} anotado`, "Deshacer", () => { const i = data.expenses.findIndex(x => x.id === e.id); if (i >= 0) { data.expenses.splice(i, 1); save(); render(); } });
 }
