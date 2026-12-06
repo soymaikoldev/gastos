@@ -24,7 +24,7 @@ Tamaño L: todos los documentos completos, con riesgos y respaldo.
 
 ## Reglas
 1. **El alcance manda.** Antes de construir algo, búscalo en `privado/docs/01-alcance.md`.
-   Si no está ahí, NO lo hagas: avisa y propón `/cambio`. Lo extra se cobra aparte.
+   Si no está ahí, NO lo hagas: avisa y propón `/cambio`.
 2. **Pruebas antes de decir "listo".** No digas que algo funciona sin haber ejecutado,
    en este mismo mensaje, el comando que lo demuestra. Muestra la evidencia.
    Si no se puede verificar, dilo.
