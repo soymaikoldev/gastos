@@ -173,6 +173,11 @@ p{margin:0}
 .leak-note .ico{vertical-align:-4px;margin-right:6px}
 .leak-note b{color:var(--leak);font-weight:500}
 
+/* pagos de deudas: aparte del gasto diario (OC-002 B) */
+.debt-line{display:flex;gap:8px;align-items:center;margin-top:12px;font-size:13px;color:var(--muted)}
+.debt-line b{font-family:var(--display);font-weight:500;color:var(--ink);font-variant-numeric:tabular-nums}
+.h-debt{display:flex;gap:6px;align-items:center;margin-top:8px;font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+
 /* filas de gastos */
 .list{display:flex;flex-direction:column}
 .row{display:grid;grid-template-columns:auto 1fr auto auto;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}

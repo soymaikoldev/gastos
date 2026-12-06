@@ -18,12 +18,12 @@ async function abrir(expenses, hoy = "2026-12-05") {
 
 test("la más usada en 30 días sale primera; empates en el orden de siempre", async () => {
   const { franja } = await abrir([...varios("antojos", 5, "2026-12-01"), ...varios("datos", 3, "2026-11-28"), ...varios("otros", 1, "2026-11-25"), ...varios("comida", 1, "2026-11-20")]);
-  assert.deepEqual(franja(), ["antojos", "datos", "comida", "otros", "transporte", "mercado", "salud", "casa"]);
+  assert.deepEqual(franja(), ["antojos", "datos", "comida", "otros", "transporte", "mercado", "salud", "casa", "deudas"], "Deudas y pagos (OC-002) se agrega al final");
 });
 
 test("sin gastos en los últimos 30 días: orden de siempre", async () => {
   const { franja } = await abrir(varios("otros", 4, "2026-10-01"));
-  assert.deepEqual(franja(), CATS);
+  assert.deepEqual(franja(), [...CATS, "deudas"]);
 });
 
 test("lo de hace más de 30 días no cuenta", async () => {

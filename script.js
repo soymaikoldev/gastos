@@ -33,10 +33,11 @@ const ICONS = {
   "delete": '<path d="M10 5a2 2 0 0 0-1.344.519l-6.328 5.74a1 1 0 0 0 0 1.481l6.328 5.741A2 2 0 0 0 10 19h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2z"/><path d="m12 9 6 6"/><path d="m18 9-6 6"/>',
   "sun": '<circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/>',
   "moon": '<path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"/>',
+  "banknote": '<rect width="20" height="12" x="2" y="6" rx="2"/><circle cx="12" cy="12" r="2"/><path d="M6 12h.01M18 12h.01"/>',
   "tag": '<path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z"/><circle cx="7.5" cy="7.5" r=".5" fill="currentColor"/>'
 };
 const ic = (n, cls = "") => `<svg class="ico ${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[n] || ICONS.tag}</svg>`;
-const CAT_ICON = { comida: "utensils", transporte: "bus", mercado: "shopping-cart", antojos: "cookie", datos: "smartphone", salud: "pill", casa: "house", otros: "shapes" };
+const CAT_ICON = { comida: "utensils", transporte: "bus", mercado: "shopping-cart", antojos: "cookie", datos: "smartphone", salud: "pill", casa: "house", otros: "shapes", deudas: "banknote" };
 const catIco = id => ic(CAT_ICON[id] || "tag", "mut");
 
 let token = ls.get("hub.token");
@@ -190,6 +191,7 @@ function normalize() {
   if (!Array.isArray(data.quick)) data.quick = [];
   if (!data.rate) data.rate = 1167;
   if (typeof data.budget !== "number") data.budget = 0;
+  if (!data.cats.some(c => c.id === "deudas")) data.cats.push({ id: "deudas", label: "Deudas y pagos", emoji: "💵" }); // OC-002 B
   if (catSel && !data.cats.some(c => c.id === catSel)) catSel = null;
 }
 
@@ -209,10 +211,13 @@ function catsVisibles() {
 // usa la tasa guardada al momento del gasto (e.r) para que el histórico no se distorsione al mover la tasa
 const usd = e => e.cur === "USD" ? e.amt : e.amt / (e.r || data.rate || 1);
 const catOf = id => data.cats.find(c => c.id === id) || { id, label: id, emoji: "•" };
-function sumRange(test) { return data.expenses.filter(e => test(e.d)).reduce((a, e) => a + usd(e), 0); }
+// gasto del día a día: todo menos los pagos de deudas (OC-002 B). Úsalo en TODO total de consumo.
+const diario = e => e.cat !== "deudas";
+function deudasMes(ym) { return data.expenses.filter(e => !diario(e) && e.d.slice(0, 7) === ym).reduce((a, e) => a + usd(e), 0); }
+function sumRange(test) { return data.expenses.filter(e => diario(e) && test(e.d)).reduce((a, e) => a + usd(e), 0); }
 function breakdown(ym) {
   const by = {};
-  data.expenses.filter(e => e.d.slice(0, 7) === ym).forEach(e => { (by[e.cat] = by[e.cat] || { t: 0, n: 0 }), by[e.cat].t += usd(e), by[e.cat].n++; });
+  data.expenses.filter(e => diario(e) && e.d.slice(0, 7) === ym).forEach(e => { (by[e.cat] = by[e.cat] || { t: 0, n: 0 }), by[e.cat].t += usd(e), by[e.cat].n++; });
   return Object.entries(by).map(([id, v]) => ({ id, ...v })).sort((a, b) => b.t - a.t);
 }
 
@@ -229,7 +234,7 @@ function render() {
   const mesPrev = sumRange(d => d.slice(0, 7) === PREV_MONTH);
 
   // semana partida en dos monedas (lo distintivo: tu vida en Bs y en $)
-  const last7 = data.expenses.filter(e => e.d >= WEEK0);
+  const last7 = data.expenses.filter(e => diario(e) && e.d >= WEEK0);
   const semBs = last7.filter(e => e.cur === "Bs").reduce((a, e) => a + usd(e), 0);
   const semUsd = last7.filter(e => e.cur === "USD").reduce((a, e) => a + usd(e), 0);
   const bsPct = sem > 0 ? semBs / sem * 100 : 0;
@@ -343,6 +348,7 @@ function render() {
         <button class="link-btn" id="resumen" type="button">Copiar resumen</button></div>
       <div class="ledger">${breakHtml}</div>
       ${fuga ? `<div class="leak-note">${fuga}</div>` : ""}
+      ${deudasMes(MONTH) > 0 ? `<div class="debt-line">${ic("banknote", "mut")}<span>Pagos de deudas este mes <b>${money(deudasMes(MONTH))}</b></span></div>` : ""}
     </section>
 
     <section class="block">
@@ -524,11 +530,13 @@ function del(id) {
 
 /* ---------- resumen del mes (copiar) ---------- */
 function monthSummaryText(ym) {
-  const es = data.expenses.filter(e => e.d.slice(0, 7) === ym);
+  const es = data.expenses.filter(e => diario(e) && e.d.slice(0, 7) === ym);
   const total = es.reduce((a, e) => a + usd(e), 0);
   const rows = breakdown(ym);
+  const deu = deudasMes(ym);
   let s = `📊 Gastos de ${monName(ym)}\nTotal: ${money(total)} · ${es.length} ${es.length === 1 ? "gasto" : "gastos"}`;
   rows.forEach(r => { const c = catOf(r.id); s += `\n• ${c.label}: ${money(r.t)} (${r.n})`; });
+  if (deu > 0) s += `\nPagos de deudas: ${money(deu)}`;
   s += `\n(para la Torre de Control)`;
   return s;
 }
@@ -554,16 +562,18 @@ function renderHist() {
   const ym = histMonth;
   $("#h-title").textContent = monName(ym);
   const es = data.expenses.filter(e => e.d.slice(0, 7) === ym).sort((a, b) => b.d < a.d ? -1 : b.d > a.d ? 1 : 0);
-  const total = es.reduce((a, e) => a + usd(e), 0);
+  const total = es.filter(diario).reduce((a, e) => a + usd(e), 0);
+  const nDiario = es.filter(diario).length, deu = deudasMes(ym);
   const rows = breakdown(ym);
-  $("#h-sum").innerHTML = `<div class="h-total">${money(total)} <span>· ${es.length} ${es.length === 1 ? "gasto" : "gastos"}</span></div>
-    ${rows.length ? `<div class="h-cats">${rows.slice(0, 4).map(r => `<span>${catIco(r.id)} ${money(r.t)}</span>`).join("")}</div>` : ""}`;
+  $("#h-sum").innerHTML = `<div class="h-total">${money(total)} <span>· ${nDiario} ${nDiario === 1 ? "gasto" : "gastos"}</span></div>
+    ${rows.length ? `<div class="h-cats">${rows.slice(0, 4).map(r => `<span>${catIco(r.id)} ${money(r.t)}</span>`).join("")}</div>` : ""}
+    ${deu > 0 ? `<div class="h-debt">${ic("banknote", "mut")} Pagos de deudas ${money(deu)}</div>` : ""}`;
   // agrupar por día
   const byDay = {};
   es.forEach(e => (byDay[e.d] = byDay[e.d] || []).push(e));
   const days = Object.keys(byDay).sort((a, b) => b < a ? -1 : 1);
   $("#h-body").innerHTML = days.length ? days.map(d => {
-    const dt = byDay[d].reduce((a, e) => a + usd(e), 0);
+    const dt = byDay[d].filter(diario).reduce((a, e) => a + usd(e), 0);
     return `<div class="h-day"><div class="h-day-h"><span>${dayName(d)}</span><b>${money(dt)}</b></div>
       ${byDay[d].map(e => itemHtml(e)).join("")}</div>`;
   }).join("") : `<div class="empty">Sin gastos en ${monName(ym)}.</div>`;
