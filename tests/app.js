@@ -8,7 +8,7 @@ const raiz = path.join(__dirname, "..");
 const SCRIPT = process.env.SCRIPT_JS || path.join(raiz, "script.js");
 
 function elemento() {
-  const base = { classList: { toggle() {}, add() {}, remove() {} }, value: "", open: false };
+  const base = { classList: { toggle() {}, add() {}, remove() {} }, style: {}, value: "", open: false };
   return new Proxy(base, {
     get: (t, p) => (p in t ? t[p] : p === "querySelector" ? () => elemento() : typeof p === "string" && /^(addEventListener|showModal|close|getAttribute)$/.test(p) ? () => {} : undefined),
     set: (t, p, v) => { t[p] = v; return true; }

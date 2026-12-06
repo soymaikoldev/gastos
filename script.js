@@ -282,7 +282,7 @@ function render() {
   const quickHtml = data.quick.length ? `<div class="quicks">
     ${data.quick.map(q => {
       const c = catOf(q.cat);
-      const amt = q.cur === "USD" ? money(q.amt) : q.amt.toLocaleString("es-VE") + " Bs";
+      const amt = !q.amt ? "· monto" : q.cur === "USD" ? money(q.amt) : q.amt.toLocaleString("es-VE") + " Bs"; // sin monto = plantilla (OC-002 E)
       const lab = q.note || c.label;
       return `<span class="q" data-q="${esc(q.id)}">${catIco(q.cat)} ${esc(lab)} ${amt}${qManage ? `<b class="qx" data-qx="${esc(q.id)}">${ic("x")}</b>` : ""}</span>`;
     }).join("")}
@@ -495,6 +495,7 @@ function add() {
 
 function quickAdd(id) {
   const q = data.quick.find(x => x.id === id); if (!q) return;
+  if (!q.amt) return usarPlantilla(q);
   const e = { id: uid(), d: TODAY, t: Date.now(), amt: q.amt, cur: q.cur, cat: q.cat, note: q.note || "" };
   if (q.cur === "Bs") e.r = data.rate;
   data.expenses.unshift(e);
@@ -502,12 +503,21 @@ function quickAdd(id) {
   toast(`${esc(q.note || catOf(q.cat).label)} anotado`, "Deshacer", () => { const i = data.expenses.findIndex(x => x.id === e.id); if (i >= 0) { data.expenses.splice(i, 1); save(); render(); } });
 }
 
+// rápido sin monto: deja puestas moneda, categoría y nota; falta marcar el monto y "Anotar"
+function usarPlantilla(q) {
+  curSel = q.cur; catSel = q.cat; ls.set("gastos.lastCat", catSel);
+  document.querySelectorAll("[data-cur]").forEach(x => x.classList.toggle("on", x.getAttribute("data-cur") === curSel));
+  document.querySelectorAll("[data-cat]").forEach(x => x.classList.toggle("on", x.getAttribute("data-cat") === catSel));
+  $("#note").value = q.note || "";
+  updateAmtUI();
+  const hint = $("#hint"); hint.textContent = `${q.note || catOf(q.cat).label}: marca el monto y anota`; hint.style.color = "";
+}
 function saveQuick() {
   const { amt, note } = readCapture();
   const hint = $("#hint");
-  if (!amt || amt <= 0 || !catSel) { hint.textContent = "Para un rápido: marca monto y categoría"; hint.style.color = "var(--leak)"; return; }
+  if (!catSel) { hint.textContent = "Para un rápido: elige la categoría (el monto es opcional)"; hint.style.color = "var(--leak)"; return; }
   if (data.quick.length >= 8) { hint.textContent = "Ya tienes 8 rápidos (el máximo)"; hint.style.color = "var(--leak)"; return; }
-  data.quick.push({ id: uid(), amt: Math.round(amt * 100) / 100, cur: curSel, cat: catSel, note });
+  data.quick.push({ id: uid(), amt: amt > 0 ? Math.round(amt * 100) / 100 : 0, cur: curSel, cat: catSel, note });
   save(); render();
   toast("Guardado como rápido");
 }
