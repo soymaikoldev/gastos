@@ -1,6 +1,6 @@
 /* Mis Gastos — service worker: cascarón offline. Nunca cachea datos (GitHub API ni tasa). */
-const C = "gastos-v2";
-const SHELL = ["./", "./index.html", "./styles.css", "./script.js", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png"];
+const C = "gastos-v3";
+const SHELL = ["./", "./index.html", "./styles.css", "./merge.js", "./script.js", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png"];
 
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(C).then(c => c.addAll(SHELL.map(p => new Request(p, { cache: "reload" })))).then(() => self.skipWaiting()).catch(() => {}));

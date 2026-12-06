@@ -41,6 +41,10 @@ const catIco = id => ic(CAT_ICON[id] || "tag", "mut");
 
 let token = ls.get("hub.token");
 let data = null, sha = null, saveTimer = null, saving = false, dirty = false;
+// ids que había en GitHub la última vez que se leyó o guardó: sirven para saber qué borré yo y qué agregó otro (ver merge.js)
+const setBase = ids => ls.set("gastos.base", JSON.stringify(ids));
+const getBase = () => { try { return JSON.parse(ls.get("gastos.base")); } catch { return null; } };
+const idsOf = d => d.expenses.map(e => e.id);
 let curSel = ls.get("gastos.lastCur") || "Bs";
 let catSel = ls.get("gastos.lastCat") || null;
 let lastDel = null;
@@ -119,8 +123,18 @@ async function push() {
   try {
     for (let i = 0; i < 3; i++) {
       const res = await gh("PUT", { message: "gastos: actualización", content: b64e(JSON.stringify(data, null, 1)), ...(sha ? { sha } : {}) });
-      if (res.ok) { sha = (await res.json()).content.sha; syncDot("ok", "Guardado " + hora()); break; }
-      if (res.status === 409 || res.status === 422) { await pull(); continue; }
+      if (res.ok) { sha = (await res.json()).content.sha; setBase(idsOf(data)); syncDot("ok", "Guardado " + hora()); break; }
+      if (res.status === 409 || res.status === 422) {
+        // alguien guardó antes (otro dispositivo o Claude): juntar en vez de pisar
+        const remote = await pull();
+        if (remote) {
+          data = mergeData(getBase(), data, remote); normalize();
+          setBase(idsOf(remote)); ls.set("gastos.cache", JSON.stringify(data));
+          const ocupado = document.querySelector("dialog[open]") || (document.activeElement && document.activeElement.tagName === "INPUT");
+          if (!ocupado) render();
+        }
+        continue;
+      }
       throw new Error("HTTP " + res.status);
     }
   } catch (e) { if (e.message !== "auth") syncDot("err", "Sin conexión; se guarda al volver la red."); dirty = true; }
@@ -159,7 +173,7 @@ async function load() {
   try {
     const r = await pull();
     if (!r) { try { data = JSON.parse(ls.get("gastos.cache")); } catch {} if (!data) { showGate("Aún no hay datos. Pídele a Claude que los cree."); return; } }
-    else { data = r; ls.set("gastos.cache", JSON.stringify(data)); }
+    else { data = r; ls.set("gastos.cache", JSON.stringify(data)); setBase(idsOf(data)); }
     normalize(); render(); autoRate();
   } catch (e) {
     if (e.message === "auth") return;
