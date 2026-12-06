@@ -40,6 +40,7 @@ Tamaño L: todos los documentos completos, con riesgos y respaldo.
 
 ## Propio de Mis Gastos
 - Es el cascarón de https://soymaikoldev.github.io/gastos/ (repo **PÚBLICO**: nada personal aquí; los documentos van en `privado/`).
+- `privado/` es otro repo git, **privado**: `soymaikoldev/gastos-privado`. Cuando cambies algo ahí, haz commit y push dentro de `privado/`.
 - Los datos viven en `gastos.json` del repo privado `soymaikoldev/content-hub-data`; el token está en `localStorage` (`hub.token`). Nunca pongas datos ni tokens en este repo.
 - **Cada cambio publicado exige subir la versión de caché en `sw.js` (`const C`)**; si no, el teléfono sigue viendo la versión vieja.
 - Estilo: neutros tibios, un solo acento verde `#1f6a47`, íconos lucide, pesos ≤600 y grilla de 4px. No volver a emojis ni a tarjetas teal.
