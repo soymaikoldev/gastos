@@ -26,6 +26,11 @@ Qué revisar: $ARGUMENTS
    - **Estados:** vacío, error, sin conexión, textos largos que se corten, números grandes.
    - **Capas:** avisos que una ventana pueda tapar; ventanas que no quepan en la pantalla.
    - **Accesibilidad básica:** botones con nombre, campos con etiqueta, foco visible.
+   - **Huellas de IA:** lista todos los textos que dibuja la app y busca: frases que felicitan ("¡Bien!",
+     "Bien ahí"), que sermonean ("se te escurre…"), conceptos de moda, frases de venta, textos que nombran
+     a la IA ("Pídele a Claude"), ayudas que repiten lo que ya se ve, símbolos decorativos (✓, emojis).
+     En lo visual: avisos con raya de color al costado, recuadros punteados, degradados, sombras de
+     colores e íconos de "gamificación" (llamas, trofeos). Propón el texto corto que dice solo el dato.
 5. Escribe el reporte en `privado/docs/revision-ui-AAAA-MM-DD.md` y resúmelo en el chat. Por cada hallazgo:
    captura, gravedad (alta, media o baja) y propuesta.
    - **Defecto de algo ya entregado** (rompe el estilo o un requisito): se arregla como error con `/depurar`,
