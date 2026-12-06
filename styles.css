@@ -80,8 +80,6 @@ p{margin:0}
 .register{margin-bottom:28px}
 .reg-mini{display:flex;gap:20px;font-size:13px;color:var(--muted);margin-bottom:16px}
 .reg-mini b{font-family:var(--display);color:var(--ink);font-weight:500;font-variant-numeric:tabular-nums}
-.streak{display:inline-flex;gap:4px;align-items:center}
-.streak .ico{width:14px;height:14px}
 /* aviso de "ayer" (OC-002 C) */
 .nudge{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13px;color:var(--ink);background:var(--paper-2);border:1px solid var(--line-2);border-radius:var(--r-card);padding:8px 8px 8px 12px;margin-bottom:16px}
 .nudge>span{flex:1;min-width:12ch}
@@ -116,7 +114,7 @@ p{margin:0}
 .cap-actions .btn-primary{flex:1}
 .cap-actions .btn-ghost.star{flex:none;color:var(--muted);padding:12px 16px;display:grid;place-items:center}
 .cap-actions .btn-ghost.star:hover{color:var(--ink)}
-.add-hint{font-size:12px;color:var(--faint);margin-top:12px;text-align:center}
+.add-hint{font-size:12px;color:var(--faint);margin-top:12px;text-align:center;min-height:18px}
 .q-edit{font-family:var(--display);font-size:13px;font-weight:500;background:transparent;border:0;color:var(--muted);cursor:pointer;padding:4px 8px}
 .q-edit:hover{color:var(--ink)}
 .quicks{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px;align-items:center}
@@ -156,7 +154,7 @@ p{margin:0}
 .budget.over .b-bar>i{background:var(--leak)}
 .budget.over b{color:var(--leak)}
 .b-foot{display:flex;justify-content:space-between;gap:8px;font-size:12px;color:var(--faint);margin-top:8px}
-.budget.none{border:1px dashed var(--line-2);border-radius:var(--r-card);padding:16px}
+.budget.none{padding:4px 0}
 .budget.none .b-foot{margin-top:0;font-size:13px;color:var(--muted);align-items:center}
 .budget.none .link-btn{flex:none;white-space:nowrap} /* "Crear meta" en una línea */
 /* meta (OC-002 D) */
@@ -186,8 +184,7 @@ p{margin:0}
 .lrow:first-child .bar>i{background:var(--acc);opacity:1}
 
 /* nota de fuga */
-.leak-note{background:color-mix(in srgb,var(--leak) 8%,transparent);border-left:2px solid var(--leak);border-radius:0 var(--r-card) var(--r-card) 0;padding:12px 16px;margin-top:16px;font-size:14px;color:var(--ink);line-height:1.55}
-.leak-note .ico{vertical-align:-4px;margin-right:6px}
+.leak-note{margin-top:16px;font-size:14px;color:var(--ink)}
 .leak-note b{color:var(--leak);font-weight:500}
 
 /* pagos de deudas: aparte del gasto diario (OC-002 B) */
@@ -218,7 +215,7 @@ p{margin:0}
 .edit .note-in{margin-bottom:8px}
 .edit input{font-family:var(--body);font-size:15px;padding:12px}
 .edit input.e-amt{font-family:var(--display);font-size:1.5rem;padding:8px 12px}
-.empty{color:var(--muted);font-size:14px;text-align:center;padding:20px;border:1px dashed var(--line-2);border-radius:var(--r-card)}
+.empty{color:var(--muted);font-size:14px;padding:12px 0}
 
 /* pie */
 .foot{margin:32px 0 40px;padding-top:16px;border-top:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--muted)}

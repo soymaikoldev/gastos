@@ -45,3 +45,4 @@ Tamaño L: todos los documentos completos, con riesgos y respaldo.
 - **Cada cambio publicado exige subir la versión de caché en `sw.js` (`const C`)**; si no, el teléfono sigue viendo la versión vieja.
 - Estilo: neutros tibios, un solo acento verde `#1f6a47`, íconos lucide, pesos ≤600 y grilla de 4px. No volver a emojis ni a tarjetas teal.
 - La regla de la app: anotar un gasto tiene que tomar 2 toques. No agregues fricción a la captura.
+- Textos: cortos y con el dato. No felicitan ni sermonean, no nombran a la IA, sin símbolos decorativos (✓, emojis). Avisos sin raya de color al costado y estados vacíos sin recuadro punteado (OC-004; lo revisa `tests/sobrio.test.js`).

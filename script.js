@@ -24,7 +24,6 @@ const ICONS = {
   "pill": '<path d="m10.5 20.5 10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7Z"/><path d="m8.5 8.5 7 7"/>',
   "house": '<path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
   "shapes": '<path d="M8.3 10a.7.7 0 0 1-.626-1.079L11.4 3a.7.7 0 0 1 1.198-.043L16.3 8.9a.7.7 0 0 1-.572 1.1Z"/><rect x="3" y="14" width="7" height="7" rx="1"/><circle cx="17.5" cy="17.5" r="3.5"/>',
-  "bug": '<path d="M12 20v-9"/><path d="M14 7a4 4 0 0 1 4 4v3a6 6 0 0 1-12 0v-3a4 4 0 0 1 4-4z"/><path d="M14.12 3.88 16 2"/><path d="M21 21a4 4 0 0 0-3.81-4"/><path d="M21 5a4 4 0 0 1-3.55 3.97"/><path d="M22 13h-4"/><path d="M3 21a4 4 0 0 1 3.81-4"/><path d="M3 5a4 4 0 0 0 3.55 3.97"/><path d="M6 13H2"/><path d="m8 2 1.88 1.88"/><path d="M9 7.13V6a3 3 0 1 1 6 0v1.13"/>',
   "star": '<path d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z"/>',
   "rotate-cw": '<path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/>',
   "chevron-left": '<path d="m15 18-6-6 6-6"/>',
@@ -35,7 +34,6 @@ const ICONS = {
   "moon": '<path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"/>',
   "banknote": '<rect width="20" height="12" x="2" y="6" rx="2"/><circle cx="12" cy="12" r="2"/><path d="M6 12h.01M18 12h.01"/>',
   "calendar": '<path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/>',
-  "flame": '<path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/>',
   "target": '<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/>',
   "tag": '<path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z"/><circle cx="7.5" cy="7.5" r=".5" fill="currentColor"/>'
 };
@@ -177,11 +175,11 @@ async function autoRate(force) {
 
 /* ---------- carga ---------- */
 async function load() {
-  if (!token) { showGate("Privado y solo tuyo. Conéctate con tu token para empezar."); return; }
+  if (!token) { showGate("Conecta tu token para empezar."); return; }
   gateSync("Conectando…");
   try {
     const r = await pull();
-    if (!r) { try { data = JSON.parse(ls.get("gastos.cache")); } catch {} if (!data) { showGate("Aún no hay datos. Pídele a Claude que los cree."); return; } }
+    if (!r) { try { data = JSON.parse(ls.get("gastos.cache")); } catch {} if (!data) { showGate("Todavía no hay gastos guardados."); return; } }
     else { data = r; ls.set("gastos.cache", JSON.stringify(data)); setBase(idsOf(data)); }
     normalize(); ordenarCats(); render(); autoRate();
   } catch (e) {
@@ -330,12 +328,12 @@ function render() {
     budHtml = `<div class="budget none"><div class="b-foot"><span>Ponle un techo al mes y ve cuánto te queda</span><span>$<input class="mini-in" id="budget" aria-label="Techo del mes en dólares" inputmode="numeric" value="" placeholder="200"></span></div></div>`;
   }
 
-  // gasto hormiga — el antagonista
+  // compras chicas: 3 o más de $5 o menos en una categoría
   let fuga = "";
   if (rows.length) {
     const horm = [...rows].filter(r => r.n >= 3 && r.t / r.n <= 5).sort((a, b) => b.n - a.n)[0];
-    if (horm) { const c = catOf(horm.id); fuga = `${ic("bug", "leak")} <b>Gasto hormiga en ${esc(c.label)}.</b> ${horm.n} compras chiquitas suman <b>${money(horm.t)}</b> este mes. Esa plata se te escurre sin que la sientas.`; }
-    else { const c = catOf(rows[0].id); fuga = `Por donde más se te va: <b>${esc(c.label)}</b>, ${money(rows[0].t)} este mes.`; }
+    if (horm) { const c = catOf(horm.id); fuga = `${horm.n} compras chicas en ${esc(c.label)}: <b>${money(horm.t)}</b> este mes.`; }
+    else { const c = catOf(rows[0].id); fuga = `Lo que más pesa: ${esc(c.label)}, <b>${money(rows[0].t)}</b> este mes.`; }
   }
 
   // rápidos
@@ -356,10 +354,10 @@ function render() {
     const c = catOf(r.id);
     return `<div class="lrow"><div class="lab">${catIco(c.id)} ${esc(c.label)} <span class="cnt">${r.n} ${r.n === 1 ? "vez" : "veces"}</span></div>
       <div class="val">${money(r.t)}</div><div class="bar"><i style="width:${Math.max(4, r.t / max * 100)}%"></i></div></div>`;
-  }).join("") : `<div class="empty">Nada este mes todavía. Marca tu primer gasto arriba.</div>`;
+  }).join("") : `<div class="empty">Nada anotado este mes.</div>`;
 
   const todays = data.expenses.filter(e => e.d === TODAY);
-  const listHtml = todays.length ? todays.map(e => itemHtml(e)).join("") : `<div class="empty">Hoy no has gastado nada. Bien ahí.</div>`;
+  const listHtml = todays.length ? todays.map(e => itemHtml(e)).join("") : `<div class="empty">Nada anotado hoy.</div>`;
 
   const splitHtml = sem > 0 ? `
     <div class="split"><i class="bs" style="width:${bsPct}%"></i><i class="usd" style="width:${100 - bsPct}%"></i></div>
@@ -375,7 +373,7 @@ function render() {
 
     <section class="register">
       ${avisoHtml()}
-      <div class="reg-mini"><span>hoy <b>${money(hoy)}</b></span><span>esta semana <b>${money(sem)}</b></span>${racha() >= 2 ? `<span class="streak">${ic("flame", "mut")}racha <b>${racha()} días</b></span>` : ""}</div>
+      <div class="reg-mini"><span>hoy <b>${money(hoy)}</b></span><span>esta semana <b>${money(sem)}</b></span>${racha() >= 2 ? `<span class="streak">racha <b>${racha()} días</b></span>` : ""}</div>
       ${quickHtml}
       <div class="reg-head">
         <div class="cur-row">
@@ -392,7 +390,7 @@ function render() {
         <button class="btn-primary" id="add" type="button">Anotar gasto</button>
         <button class="btn-ghost star" id="save-quick" type="button" title="Guardar esto como gasto rápido" aria-label="Guardar como rápido">${ic("star")}</button>
       </div>
-      <div class="add-hint" id="hint">Marca el monto, elige categoría y anota</div>
+      <div class="add-hint" id="hint"></div>
     </section>
 
     <section class="week">
@@ -640,7 +638,7 @@ function monthSummaryText(ym) {
 }
 async function copyResumen() {
   const txt = monthSummaryText(MONTH);
-  try { await navigator.clipboard.writeText(txt); toast("Resumen copiado ✓"); }
+  try { await navigator.clipboard.writeText(txt); toast("Resumen copiado"); }
   catch { toast("Copia manual 👇", null); alertFallback(txt); }
 }
 function alertFallback(txt) {

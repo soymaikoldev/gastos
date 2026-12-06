@@ -24,7 +24,7 @@ for (const [tema, v] of [["claro", claro], ["oscuro", oscuro]]) {
     ["texto sobre el botón verde (Bs/$ activo)", v["on-acc"] || "#ffffff", v.acc, 4.5],
     ["verde sobre el fondo (enlaces)", v.acc, v.paper, 4.5],
     ["verde sobre categoría marcada", v.acc, sobre(v.acc, v.paper, 0.12), 4.5],
-    ["rojo sobre la nota de gasto hormiga", v.leak, sobre(v.leak, v.paper, 0.08), 4.5],
+    ["rojo sobre el fondo (cifra de compras chicas)", v.leak, v.paper, 4.5],
     ["barra de bolívares contra su riel (gráfico)", sobre(v["bs-tone"], v.sunk), v.sunk, 3]
   ];
   for (const [que, fg, bg, min] of casos) {
