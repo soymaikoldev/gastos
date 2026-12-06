@@ -3,9 +3,9 @@
 :root{
   color-scheme:light;
   --paper:#edece6; --paper-2:#f6f5f1; --sunk:#e5e3da;
-  --ink:#20201c; --muted:#67655c; --faint:#9a978b;
+  --ink:#20201c; --muted:#67655c; --faint:#67655d;
   --line:rgba(32,32,28,.10); --line-2:rgba(32,32,28,.16);
-  --acc:#1f6a47; --leak:#b1402b; --bs-tone:#b3ae9e;
+  --acc:#1f6a47; --leak:#ad3f2a; --bs-tone:#848175; --on-acc:#ffffff;
   --r-ctl:10px; --r-card:14px; --r-panel:16px;
   --display:"Bricolage Grotesque",system-ui,sans-serif;
   --body:"Hanken Grotesk",system-ui,sans-serif;
@@ -13,16 +13,16 @@
 }
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
   --paper:#161613; --paper-2:#201f1b; --sunk:#100f0c;
-  --ink:#ecebe3; --muted:#a3a093; --faint:#726f61;
+  --ink:#ecebe3; --muted:#a3a093; --faint:#89867a;
   --line:rgba(236,234,226,.12); --line-2:rgba(236,234,226,.2);
-  --acc:#52b185; --leak:#e0745b; --bs-tone:#55524760;
+  --acc:#52b185; --leak:#e0745b; --bs-tone:#61605b; --on-acc:#10100c;
   color-scheme:dark;
 }}
 :root[data-theme="dark"]{
   --paper:#161613; --paper-2:#201f1b; --sunk:#100f0c;
-  --ink:#ecebe3; --muted:#a3a093; --faint:#726f61;
+  --ink:#ecebe3; --muted:#a3a093; --faint:#89867a;
   --line:rgba(236,234,226,.12); --line-2:rgba(236,234,226,.2);
-  --acc:#52b185; --leak:#e0745b; --bs-tone:#55524760;
+  --acc:#52b185; --leak:#e0745b; --bs-tone:#61605b; --on-acc:#10100c;
   color-scheme:dark;
 }
 *{box-sizing:border-box;touch-action:manipulation} /* sin zoom por doble toque; pellizcar sigue funcionando */
@@ -92,7 +92,7 @@ p{margin:0}
 .reg-head{display:flex;justify-content:flex-end;margin-bottom:4px}
 .cur-row{display:inline-flex;border:1px solid var(--line-2);border-radius:var(--r-ctl);overflow:hidden}
 .cur-row button{font-family:var(--display);font-weight:500;font-size:14px;border:0;background:transparent;color:var(--muted);padding:8px 20px;cursor:pointer;transition:background .15s,color .15s}
-.cur-row button.on{background:var(--acc);color:#fff}
+.cur-row button.on{background:var(--acc);color:var(--on-acc)}
 .amt-big{font-family:var(--display);font-weight:600;font-size:clamp(2.5rem,13vw,3.25rem);line-height:1;letter-spacing:-.02em;font-variant-numeric:tabular-nums;color:var(--ink);text-align:right;min-height:1em;word-break:break-all}
 .amt-big .cm{color:var(--faint);font-weight:500}
 .amt-big .dec{color:var(--muted)}
