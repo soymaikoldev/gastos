@@ -252,3 +252,13 @@ p{margin:0}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%) translateY(16px);background:var(--ink);color:var(--paper);padding:12px 16px;border-radius:var(--r-ctl);font-size:14px;display:flex;gap:12px;align-items:center;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s var(--ease);z-index:60;max-width:calc(100% - 32px)}
 .toast.show{opacity:1;transform:translateX(-50%) translateY(0);pointer-events:auto}
 .toast button{background:transparent;border:0;color:var(--paper);font-family:var(--display);font-weight:600;cursor:pointer;font-size:14px;text-decoration:underline;text-underline-offset:3px}
+
+/* OC-003 M4–M6: todo lo que se toca seguido mide al menos 44 px (R11) */
+.row .row-del{width:44px;height:44px;justify-content:center;align-items:center;margin-right:-12px}
+.cat,.q,.cur-row button{min-height:44px}
+.cur-row{position:relative;z-index:1} /* el "Bs" grande del monto sobresale hacia arriba */
+.nudge-x{margin-left:8px} /* que su zona no pise "Anotar para ayer" */
+.chip-btn{width:44px;height:44px}
+/* enlaces de texto: zona tocable invisible de 44 px sin cambiar cómo se ven */
+.link-btn,.q-edit,.foot a,.nudge-x,.rate-refresh{position:relative}
+.link-btn::after,.q-edit::after,.foot a::after,.nudge-x::after,.rate-refresh::after{content:"";position:absolute;left:50%;top:50%;width:max(100%,44px);height:max(100%,48px);transform:translate(-50%,-50%)}
