@@ -41,7 +41,7 @@ function abrirApp(gh, { hoy } = {}) {
     // cada selector devuelve siempre el mismo elemento, para poder leer lo que la app dibujó
     querySelector: s => (s === "dialog[open]" ? null : pantalla.get(s) || pantalla.set(s, elemento()).get(s)),
     querySelectorAll: () => [],
-    documentElement: elemento(),
+    documentElement: elemento(), addEventListener() {},
     activeElement: null
   };
   const ctx = {

@@ -42,7 +42,7 @@ test("un rápido con monto sigue anotando con un toque", async () => {
 
 test("la plantilla se muestra sin cifra", async () => {
   const app = await abrir([{ id: "b", amt: 0, cur: "Bs", cat: "antojos", note: "Bodega" }]);
-  const h = app('document.querySelector("#app").innerHTML');
+  const h = app('document.querySelector("#app").innerHTML').replace(/<[^>]+>/g, ""); // el texto que se ve
   assert.match(h, /Bodega · monto/);
   assert.doesNotMatch(h, /Bodega 0 Bs/);
 });

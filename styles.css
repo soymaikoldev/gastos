@@ -262,3 +262,10 @@ p{margin:0}
 /* enlaces de texto: zona tocable invisible de 44 px sin cambiar cómo se ven */
 .link-btn,.q-edit,.foot a,.nudge-x,.rate-refresh{position:relative}
 .link-btn::after,.q-edit::after,.foot a::after,.nudge-x::after,.rate-refresh::after{content:"";position:absolute;left:50%;top:50%;width:max(100%,44px);height:max(100%,48px);transform:translate(-50%,-50%)}
+
+/* OC-003 M8–M11 */
+.row-tag{font-size:12px;font-weight:500;color:var(--muted);border:1px solid var(--line-2);border-radius:999px;padding:0 8px;margin-left:8px;white-space:nowrap}
+.q-txt{white-space:nowrap}
+.q-lab{display:inline-block;vertical-align:bottom;max-width:16ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#h-title:focus{outline:none}
+.row[role=button]:focus-visible,.cat:focus-visible,.q:focus-visible{outline:2px solid var(--acc);outline-offset:2px}

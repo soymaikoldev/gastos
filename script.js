@@ -188,7 +188,7 @@ async function load() {
     if (e.message === "auth") return;
     try { data = JSON.parse(ls.get("gastos.cache")); } catch {}
     if (data) { normalize(); ordenarCats(); render(); syncDot("err", "Sin conexión: última copia."); }
-    else showGate("Sin conexión. Intenta de nuevo.");
+    else showGate("Sin conexión. Intenta de nuevo.", true);
   }
 }
 function normalize() {
@@ -281,7 +281,10 @@ function guardarMeta() {
 /* ---------- render ---------- */
 function syncDot(kind, text) { const el = $("#syncnote"); if (el) el.innerHTML = `<span class="dot ${kind}"></span>${esc(text)}`; }
 function gateSync(t) { const el = $("#gate-sync"); if (el) el.textContent = t; }
-function showGate(msg) { $("#gate").hidden = false; $("#app").hidden = true; $("#gate-msg").textContent = msg; gateSync(""); }
+function showGate(msg, reintentar = false) {
+  $("#gate").hidden = false; $("#app").hidden = true; $("#gate-msg").textContent = msg; gateSync("");
+  const b = $("#gate-btn"); b.textContent = reintentar ? "Reintentar" : "Conectarme"; b.onclick = reintentar ? () => load() : () => askToken(); // OC-003 M7
+}
 
 function render() {
   if (!data) return;
@@ -321,10 +324,10 @@ function render() {
     budHtml = `<div class="budget ${cls}">
       <div class="b-top"><span>Tu techo del mes</span><b>${restTxt}</b></div>
       <div class="b-bar"><i style="width:${Math.min(100, pct)}%"></i></div>
-      <div class="b-foot"><span>Llevas ${money(mes)} de <input class="mini-in" id="budget" inputmode="numeric" value="${budget}"></span><span>${Math.round(pct)}%</span></div>
+      <div class="b-foot"><span>Llevas ${money(mes)} de <input class="mini-in" id="budget" aria-label="Techo del mes en dólares" inputmode="numeric" value="${budget}"></span><span>${Math.round(pct)}%</span></div>
     </div>`;
   } else {
-    budHtml = `<div class="budget none"><div class="b-foot"><span>Ponle un techo al mes y ve cuánto te queda</span><span>$<input class="mini-in" id="budget" inputmode="numeric" value="" placeholder="200"></span></div></div>`;
+    budHtml = `<div class="budget none"><div class="b-foot"><span>Ponle un techo al mes y ve cuánto te queda</span><span>$<input class="mini-in" id="budget" aria-label="Techo del mes en dólares" inputmode="numeric" value="" placeholder="200"></span></div></div>`;
   }
 
   // gasto hormiga — el antagonista
@@ -341,12 +344,12 @@ function render() {
       const c = catOf(q.cat);
       const amt = !q.amt ? "· monto" : q.cur === "USD" ? money(q.amt) : q.amt.toLocaleString("es-VE") + " Bs"; // sin monto = plantilla (OC-002 E)
       const lab = q.note || c.label;
-      return `<span class="q" data-q="${esc(q.id)}">${catIco(q.cat)} ${esc(lab)} ${amt}${qManage ? `<b class="qx" data-qx="${esc(q.id)}">${ic("x")}</b>` : ""}</span>`;
+      return `<span class="q" data-q="${esc(q.id)}" role="button" tabindex="0">${catIco(q.cat)} <span class="q-txt"><span class="q-lab">${esc(lab)}</span> ${amt}</span>${qManage ? `<b class="qx" data-qx="${esc(q.id)}">${ic("x")}</b>` : ""}</span>`;
     }).join("")}
     <button class="q-edit" id="q-edit" type="button">${qManage ? "listo" : "editar"}</button>
   </div>` : "";
 
-  const catChips = catsVisibles().map(c => `<span class="cat ${catSel === c.id ? "on" : ""}" data-cat="${esc(c.id)}">${catIco(c.id)} ${esc(c.label)}</span>`).join("");
+  const catChips = catsVisibles().map(c => `<span class="cat ${catSel === c.id ? "on" : ""}" data-cat="${esc(c.id)}" role="button" tabindex="0" aria-pressed="${catSel === c.id}">${catIco(c.id)} ${esc(c.label)}</span>`).join("");
   const keysHtml = ["7", "8", "9", "4", "5", "6", "1", "2", "3", ".", "0", "⌫"].map(k => `<button class="key${k === "⌫" ? " back" : ""}" data-k="${k}" type="button">${k === "⌫" ? ic("delete") : k}</button>`).join("");
 
   const breakHtml = rows.length ? rows.map(r => {
@@ -383,7 +386,7 @@ function render() {
       <div class="amt-big" id="amtDisp">${amtDispHtml()}</div>
       <div class="amt-conv" id="amt-conv">${convHint()}</div>
       <div class="cats scroll" id="cats">${catChips}</div>
-      <input class="note-in" id="note" placeholder="¿En qué fue? (opcional)">
+      <input class="note-in" id="note" aria-label="Nota del gasto" placeholder="¿En qué fue? (opcional)">
       <div class="keypad">${keysHtml}</div>
       <div class="cap-actions">
         <button class="btn-primary" id="add" type="button">Anotar gasto</button>
@@ -418,7 +421,7 @@ function render() {
     </section>
 
     <div class="foot">
-      <div class="rate-wrap">Tasa <input class="rate-in" id="rate" inputmode="numeric" value="${data.rate}"> Bs/$
+      <div class="rate-wrap">Tasa <input class="rate-in" id="rate" aria-label="Tasa en bolívares por dólar" inputmode="numeric" value="${data.rate}"> Bs/$
         <button class="rate-refresh" id="rate-refresh" type="button" title="Actualizar tasa paralela" aria-label="Actualizar tasa">${ic("rotate-cw")}</button>
         <span class="rate-note" id="rate-note">${data.rateSrc === "auto" ? (data.rateFetched === TODAY ? "de hoy" : esc(data.rateFetched || "")) : "manual"}</span>
       </div>
@@ -429,7 +432,7 @@ function render() {
   <dialog id="hist" class="hist">
     <div class="hist-head">
       <button class="nav" id="h-prev" type="button" aria-label="Mes anterior">${ic("chevron-left")}</button>
-      <h2 id="h-title">Historial</h2>
+      <h2 id="h-title" tabindex="-1">Historial</h2>
       <button class="nav" id="h-next" type="button" aria-label="Mes siguiente">${ic("chevron-right")}</button>
     </div>
     <div class="hist-sum" id="h-sum"></div>
@@ -483,8 +486,9 @@ function itemHtml(e, showDay) {
   const orig = e.cur === "USD" ? money(e.amt) : e.amt.toLocaleString("es-VE") + " Bs";
   const sub = e.cur === "USD" ? "" : "≈ " + money(usd(e));
   const meta = showDay ? dayName(e.d) + (e.t ? " " + horaOf(e) : "") : horaOf(e);
-  return `<div class="row" data-edit="${esc(e.id)}"><span class="row-ic">${catIco(e.cat)}</span>
-    <div class="row-mid"><div class="row-c">${esc(c.label)}${meta ? `<span class="row-day">${meta}</span>` : ""}</div>${e.note ? `<div class="row-n">${esc(e.note)}</div>` : ""}</div>
+  const aparte = diario(e) ? "" : `<span class="row-tag">no suma al día</span>`; // OC-003 M8
+  return `<div class="row" data-edit="${esc(e.id)}" role="button" tabindex="0" aria-label="Editar: ${esc(c.label)} ${orig}"><span class="row-ic">${catIco(e.cat)}</span>
+    <div class="row-mid"><div class="row-c">${esc(c.label)}${meta ? `<span class="row-day">${meta}</span>` : ""}${aparte}</div>${e.note ? `<div class="row-n">${esc(e.note)}</div>` : ""}</div>
     <div class="row-amt ${curCls}">${orig}${sub ? `<span>${sub}</span>` : ""}</div>
     <button class="row-del" data-del="${esc(e.id)}" aria-label="Borrar">${ic("x")}</button></div>`;
 }
@@ -536,7 +540,7 @@ function wireEdit(scope = "") {
   document.querySelectorAll("[data-ecur]").forEach(b => b.onclick = () => { editCur = b.getAttribute("data-ecur"); pintarEdit(); });
 }
 function pintarEdit() {
-  $("#e-cats").innerHTML = catsVisibles().map(c => `<span class="cat ${editCat === c.id ? "on" : ""}" data-ecat="${esc(c.id)}">${catIco(c.id)} ${esc(c.label)}</span>`).join("");
+  $("#e-cats").innerHTML = catsVisibles().map(c => `<span class="cat ${editCat === c.id ? "on" : ""}" data-ecat="${esc(c.id)}" role="button" tabindex="0" aria-pressed="${editCat === c.id}">${catIco(c.id)} ${esc(c.label)}</span>`).join("");
   document.querySelectorAll("[data-ecat]").forEach(ch => ch.onclick = () => { editCat = ch.getAttribute("data-ecat"); pintarEdit(); });
   document.querySelectorAll("[data-ecur]").forEach(b => b.classList.toggle("on", b.getAttribute("data-ecur") === editCur));
 }
@@ -646,7 +650,7 @@ function alertFallback(txt) {
 }
 
 /* ---------- historial ---------- */
-function openHist(ym) { histMonth = ym; renderHist(); const d = $("#hist"); if (d && !d.open) d.showModal(); }
+function openHist(ym) { histMonth = ym; renderHist(); const d = $("#hist"); if (d && !d.open) d.showModal(); const t = $("#h-title"); if (t && t.focus) t.focus(); } // OC-003 M10: el foco al título
 // abre en el mes actual si tiene gastos; si no, en el último mes con gastos (nunca en uno futuro)
 function verHistorial() {
   const meses = data.expenses.map(e => e.d.slice(0, 7)).filter(m => m <= MONTH).sort();
@@ -689,9 +693,12 @@ function toast(t, label, fn) {
 function askToken(msg = "") { $("#t-msg").textContent = msg; $("#t-input").value = ""; if (!$("#tok").open) $("#tok").showModal(); }
 
 (function init() {
+  document.addEventListener("keydown", ev => { // OC-003 M11
+    const t = ev.target; if (!t || !t.getAttribute || t.getAttribute("role") !== "button" || t.tagName === "BUTTON") return;
+    if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); t.click(); }
+  });
   try { const t = ls.get("gastos.theme"); if (t === "dark" || t === "light") document.documentElement.setAttribute("data-theme", t); } catch {}
   if ("serviceWorker" in navigator) { window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {})); }
-  $("#gate-btn").onclick = () => askToken();
   $("#t-cancel").onclick = () => $("#tok").close();
   $("#tok-form").onsubmit = () => { const t = $("#t-input").value.trim(); if (!t) return; token = t; ls.set("hub.token", t); $("#tok").close(); load(); };
   load();
