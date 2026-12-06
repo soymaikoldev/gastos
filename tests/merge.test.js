@@ -64,3 +64,19 @@ test("no modifica las copias originales", () => {
   mergeData(null, local, remote);
   assert.equal(JSON.stringify([local, remote]), antes);
 });
+
+// OC-002 A: editar un gasto no se pierde si justo hay un conflicto
+test("edité un gasto en el teléfono y hubo conflicto: gana mi edición", () => {
+  const base = ["a"];
+  const local = doc([{ ...g("a", "2026-11-01"), cat: "comida", u: 2000 }]);
+  const remote = doc([g("a", "2026-11-01"), g("pc", "2026-12-04")]);
+  const m = mergeData(base, local, remote);
+  assert.equal(m.expenses.find(e => e.id === "a").cat, "comida");
+  assert.deepEqual(ids(m), ["a", "pc"]);
+});
+
+test("el otro lado editó más tarde: gana la edición del otro lado", () => {
+  const local = doc([{ ...g("a", "2026-11-01"), note: "mía", u: 1000 }]);
+  const remote = doc([{ ...g("a", "2026-11-01"), note: "suya", u: 3000 }]);
+  assert.equal(mergeData(["a"], local, remote).expenses[0].note, "suya");
+});
