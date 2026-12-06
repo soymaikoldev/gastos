@@ -186,6 +186,16 @@ p{margin:0}
 .row .row-amt span{display:block;font-family:var(--body);font-weight:400;font-size:11px;color:var(--faint)}
 .row .row-del{background:transparent;border:0;color:var(--faint);cursor:pointer;padding:4px;line-height:1;display:inline-flex}
 .row .row-del:hover{color:var(--leak)}
+.row[data-edit]{cursor:pointer}
+.row[data-edit]:active{background:var(--sunk)}
+
+/* editar gasto */
+.edit h2{margin-bottom:16px}
+.e-top{display:flex;gap:8px;align-items:center;margin-bottom:4px}
+.e-amt{flex:1;min-width:0;font-family:var(--display);font-weight:600;font-size:1.5rem;font-variant-numeric:tabular-nums;color:var(--ink);background:var(--sunk);border:1px solid var(--line);border-radius:var(--r-ctl);padding:8px 12px}
+.edit .note-in{margin-bottom:8px}
+.edit input{font-family:var(--body);font-size:15px;padding:12px}
+.edit input.e-amt{font-family:var(--display);font-size:1.5rem;padding:8px 12px}
 .empty{color:var(--muted);font-size:14px;text-align:center;padding:20px;border:1px dashed var(--line-2);border-radius:var(--r-card)}
 
 /* pie */

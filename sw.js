@@ -1,5 +1,5 @@
 /* Mis Gastos — service worker: cascarón offline. Nunca cachea datos (GitHub API ni tasa). */
-const C = "gastos-v4";
+const C = "gastos-v5";
 const SHELL = ["./", "./index.html", "./styles.css", "./merge.js", "./script.js", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png"];
 
 self.addEventListener("install", e => {

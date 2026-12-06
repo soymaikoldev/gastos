@@ -51,6 +51,7 @@ let lastDel = null;
 let qManage = false;   // modo gestionar rápidos
 let histMonth = null;  // mes abierto en el historial
 let catOrder = null;   // orden de la franja de categorías: se fija al abrir la app (OC-001)
+let editId = null, editCat = null, editCur = "Bs"; // gasto abierto en "Editar" (OC-002 A)
 let amtStr = "0";      // monto que se arma con el teclado propio
 
 /* ---------- teclado / monto ---------- */
@@ -370,6 +371,23 @@ function render() {
     <button class="btn-ghost" id="h-close" type="button" style="margin-top:16px;width:100%">Cerrar</button>
   </dialog>
 
+  <dialog id="edit" class="tok edit">
+    <form method="dialog" id="e-form">
+      <h2>Editar gasto</h2>
+      <p class="t-msg" id="e-msg"></p>
+      <div class="e-top">
+        <input id="e-amt" class="e-amt" inputmode="decimal" autocomplete="off" aria-label="Monto">
+        <div class="cur-row" id="e-cur">
+          <button type="button" data-ecur="Bs">Bs</button><button type="button" data-ecur="USD">$</button>
+        </div>
+      </div>
+      <div class="cats" id="e-cats"></div>
+      <input class="note-in" id="e-note" placeholder="¿En qué fue? (opcional)" aria-label="Nota">
+      <input class="note-in" id="e-date" type="date" aria-label="Fecha">
+      <div class="tok-row"><button type="button" id="e-cancel" class="btn-ghost">Cancelar</button><button type="submit" class="btn-primary">Guardar</button></div>
+    </form>
+  </dialog>
+
   <div class="toast" id="toast"></div>`;
 
   $("#gate").hidden = true; $("#app").hidden = false;
@@ -383,7 +401,7 @@ function itemHtml(e, showDay) {
   const orig = e.cur === "USD" ? money(e.amt) : e.amt.toLocaleString("es-VE") + " Bs";
   const sub = e.cur === "USD" ? "" : "≈ " + money(usd(e));
   const meta = showDay ? dayName(e.d) + (e.t ? " " + horaOf(e) : "") : horaOf(e);
-  return `<div class="row"><span class="row-ic">${catIco(e.cat)}</span>
+  return `<div class="row" data-edit="${esc(e.id)}"><span class="row-ic">${catIco(e.cat)}</span>
     <div class="row-mid"><div class="row-c">${esc(c.label)}${meta ? `<span class="row-day">${meta}</span>` : ""}</div>${e.note ? `<div class="row-n">${esc(e.note)}</div>` : ""}</div>
     <div class="row-amt ${curCls}">${orig}${sub ? `<span>${sub}</span>` : ""}</div>
     <button class="row-del" data-del="${esc(e.id)}" aria-label="Borrar">${ic("x")}</button></div>`;
@@ -402,7 +420,8 @@ function wire() {
   document.querySelectorAll("[data-k]").forEach(b => b.onclick = () => press(b.getAttribute("data-k")));
 
   $("#add").onclick = add;
-  document.querySelectorAll("[data-del]").forEach(b => b.onclick = () => del(b.getAttribute("data-del")));
+  document.querySelectorAll("[data-del]").forEach(b => b.onclick = ev => { ev.stopPropagation(); del(b.getAttribute("data-del")); });
+  wireEdit();
 
   // rápidos
   document.querySelectorAll("[data-q]").forEach(el => el.onclick = ev => { if (ev.target.classList.contains("qx")) return; quickAdd(el.getAttribute("data-q")); });
@@ -419,6 +438,38 @@ function wire() {
   $("#rate").addEventListener("change", e => { const v = parseInt(String(e.target.value).replace(/[^\d]/g, ""), 10); if (v > 0) { data.rate = v; data.rateSrc = "manual"; data.rateFetched = TODAY; save(); render(); } });
   const rr = $("#rate-refresh"); if (rr) rr.onclick = () => autoRate(true);
   $("#logout").onclick = e => { e.preventDefault(); if (!confirm("¿Quitar el token de este dispositivo? Tus gastos quedan a salvo en el repo privado.")) return; ls.del("hub.token"); token = null; data = null; showGate("Desconectado. Conéctate de nuevo cuando quieras."); };
+}
+
+/* ---------- editar un gasto (OC-002 A) ---------- */
+function wireEdit(scope = "") {
+  document.querySelectorAll(scope + "[data-edit]").forEach(r => r.onclick = () => abrirEditar(r.getAttribute("data-edit")));
+  const f = $("#e-form"); if (f) f.onsubmit = ev => { if (ev && ev.preventDefault) ev.preventDefault(); guardarEdicion(); };
+  const c = $("#e-cancel"); if (c) c.onclick = () => $("#edit").close();
+  document.querySelectorAll("[data-ecur]").forEach(b => b.onclick = () => { editCur = b.getAttribute("data-ecur"); pintarEdit(); });
+}
+function pintarEdit() {
+  $("#e-cats").innerHTML = catsVisibles().map(c => `<span class="cat ${editCat === c.id ? "on" : ""}" data-ecat="${esc(c.id)}">${catIco(c.id)} ${esc(c.label)}</span>`).join("");
+  document.querySelectorAll("[data-ecat]").forEach(ch => ch.onclick = () => { editCat = ch.getAttribute("data-ecat"); pintarEdit(); });
+  document.querySelectorAll("[data-ecur]").forEach(b => b.classList.toggle("on", b.getAttribute("data-ecur") === editCur));
+}
+function abrirEditar(id) {
+  const e = data.expenses.find(x => x.id === id); if (!e) return;
+  editId = id; editCat = e.cat; editCur = e.cur; $("#e-msg").textContent = "";
+  $("#e-amt").value = String(e.amt); $("#e-note").value = e.note || ""; $("#e-date").value = e.d;
+  pintarEdit();
+  const d = $("#edit"); if (d && !d.open) d.showModal();
+}
+function guardarEdicion() {
+  const e = data.expenses.find(x => x.id === editId); if (!e) return;
+  const amt = parseFloat(String($("#e-amt").value).replace(",", "."));
+  const d = String($("#e-date").value);
+  if (!(amt > 0) || !/^\d{4}-\d{2}-\d{2}$/.test(d) || !editCat) { $("#e-msg").textContent = "Revisa el monto y la fecha"; return; }
+  Object.assign(e, { amt: Math.round(amt * 100) / 100, cur: editCur, cat: editCat, note: String($("#e-note").value).trim(), d, u: Date.now() });
+  if (e.cur === "Bs" && !e.r) e.r = data.rate; // si pasó de $ a Bs, toma la tasa de hoy
+  const dlg = $("#edit"); if (dlg && dlg.open) dlg.close();
+  save();
+  if (histMonth && $("#hist") && $("#hist").open) renderHist(); else render();
+  toast("Gasto editado");
 }
 
 function readCapture() { return { amt: parseFloat(amtStr) || 0, note: ($("#note") ? $("#note").value : "").trim() }; }
@@ -516,7 +567,8 @@ function renderHist() {
     return `<div class="h-day"><div class="h-day-h"><span>${dayName(d)}</span><b>${money(dt)}</b></div>
       ${byDay[d].map(e => itemHtml(e)).join("")}</div>`;
   }).join("") : `<div class="empty">Sin gastos en ${monName(ym)}.</div>`;
-  document.querySelectorAll("#h-body [data-del]").forEach(b => b.onclick = () => del(b.getAttribute("data-del")));
+  document.querySelectorAll("#h-body [data-del]").forEach(b => b.onclick = ev => { ev.stopPropagation(); del(b.getAttribute("data-del")); });
+  wireEdit("#h-body ");
   $("#h-prev").onclick = () => { histMonth = addMonth(histMonth, -1); renderHist(); };
   $("#h-next").onclick = () => { if (histMonth < MONTH) { histMonth = addMonth(histMonth, 1); renderHist(); } };
   $("#h-next").disabled = histMonth >= MONTH;
