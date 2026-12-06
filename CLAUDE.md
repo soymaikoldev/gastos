@@ -1,6 +1,6 @@
 # gastos
 
-Cliente: **Maikol (proyecto propio)** · Tipo: **software** · Tamaño: **S** · Idioma con el cliente: **es** · Inicio: 2026-12-05
+Cliente: **Maikol (proyecto propio)** · Tipo: **software** · Tamaño: **M** (desde OC-002) · Idioma con el cliente: **es** · Inicio: 2026-12-05
 
 ## Contexto
 Lo hace una sola persona (Maikol) con Claude Code. No escribe código a mano, así que
